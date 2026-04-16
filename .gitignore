@@ -1,0 +1,24 @@
+# 数据
+data/processed/
+data/raw/
+
+# 结果
+results/
+models/
+
+# 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 环境
+.env
+.venv
+*.pt
+*.npz
+*.pdf
+*.png
+*.svg
+*.csv
+*.json
