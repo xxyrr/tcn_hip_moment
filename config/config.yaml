@@ -1,0 +1,136 @@
+# config/config.yaml
+# ============================================================================
+# TCN Hip Moment Estimation — Central Configuration
+# Molinaro et al. Dataset | Phase 3+4 (AB15-AB34) | Left Leg | Level Ground
+# ============================================================================
+
+# === Data ===
+data:
+  root: "./data/raw/"
+  subjects:
+    - AB15
+    - AB16
+    - AB17
+    - AB18
+    - AB19
+    - AB20
+    - AB21
+    - AB22
+    - AB23
+    - AB24
+    - AB25
+    - AB26
+    - AB27
+    - AB28
+    - AB29
+    - AB30
+    - AB31
+    - AB32
+    - AB33
+    - AB34
+  mode_filter: "LG"
+  leg: "left"
+  sampling_rate_hz: 200
+
+  input_columns:
+    - enc_angle_l
+    - enc_velo_l
+    - thigh_accel_x_l
+    - thigh_accel_y_l
+    - thigh_accel_z_l
+    - thigh_gyro_x_l
+    - thigh_gyro_y_l
+    - thigh_gyro_z_l
+    - pelvis_accel_x
+    - pelvis_accel_y
+    - pelvis_accel_z
+    - pelvis_gyro_x
+    - pelvis_gyro_y
+    - pelvis_gyro_z
+
+  label_column: "hip_moment_l"
+  gait_phase_column: "gp_hs_l"
+
+# === Preprocessing ===
+preprocessing:
+  window_size_ms: 930
+  window_size_samples: 186
+  window_stride_samples: 10           # Stride=10 reduces ~1M windows to ~100K (stride=1 is overkill for offline)
+  normalization: "zscore"
+  normalize_output: false
+
+  filtering:
+    imu_cutoff_hz: 25
+    imu_filter_order: 4
+    zero_phase: true
+    # These columns are already filtered in the dataset — do NOT re-filter
+    skip_columns:
+      - enc_angle_l
+      - enc_velo_l
+
+  nan_handling:
+    strategy: "drop_and_segment"
+    min_segment_length: 186          # Must be >= window_size_samples
+
+# === Model ===
+model:
+  n_input_channels: 14
+  n_residual_blocks: 5
+  channel_size: 50
+  kernel_size: 4
+  dilations: [1, 2, 4, 8, 16]
+  dropout: 0.1
+  output_size: 1
+
+# === Training ===
+training:
+  optimizer: "adam"
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  batch_size: 256
+  max_epochs: 200
+  gradient_clip_norm: 1.0
+  num_workers: 0                     # Set to 0 on Windows; 4 on Linux
+  pin_memory: true
+
+  scheduler:
+    type: "reduce_on_plateau"
+    factor: 0.5
+    patience: 10
+    min_lr: 0.000001
+
+  early_stopping:
+    patience: 20
+    min_delta: 0.00001
+
+# === Cross-validation ===
+cv:
+  strategy: "loso"
+  n_val_subjects: 2
+  seed: 42
+
+# === Evaluation ===
+evaluation:
+  metrics:
+    - rmse
+    - nrmse
+    - mae
+    - r_squared
+    - pearson_r
+  gait_cycle:
+    enabled: true
+    source_column: "gp_hs_l"
+    min_cycle_samples: 100
+    max_cycle_samples: 400
+  figures:
+    dpi: 300
+    font_family: "Arial"
+    formats:
+      - png
+      - svg
+      - pdf
+    output_dir: "./results/figures/"
+
+# === Reproducibility ===
+seed: 42
+deterministic: false
